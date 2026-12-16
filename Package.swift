@@ -16,8 +16,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "CompressGps",
-            url: "https://github.com/sprintf/compress-gps/releases/download/v0.0.0/CompressGps.xcframework.zip",
-            checksum: "0000000000000000000000000000000000000000000000000000000000000000"
+            url: "https://github.com/sprintf/compress-gps/releases/download/v2.0.0/CompressGps.xcframework.zip",
+            checksum: "0cafbc60790132ee413502ae8d7737c0132ab1c780ca2e6f7a2be7f660a2a231"
         ),
     ]
 )
