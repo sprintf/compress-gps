@@ -13,6 +13,11 @@ object GpsConstants {
     // (1 / COORD_SCALE) degrees. 1e6 => ~0.36ft (~4.4") grid, matched to RTK-grade
     // sensors. Encode and decode MUST use this same value.
     const val COORD_SCALE = 1e6
+
+    // Speed is stored as integer units of (1 / SPEED_SCALE) mph, i.e. 0.1 mph.
+    // Format 1 stored whole mph; fromBinary still reads it.
+    const val SPEED_SCALE = 10
+    const val FORMAT_VERSION = 2
     
     // Racing dynamics constants for low-performance cars (200hp, 3000lb, street tires)
     const val MAX_BRAKING_DECEL_G = 0.8  // Street tire limit for 3000lb car
@@ -31,7 +36,7 @@ object GpsConstants {
 data class GpsData(
     val latitude: Double,
     val longitude: Double,
-    val speedMph: Int,
+    val speedMph: Float,
     val heading: Float,
     val timestamp: Long,
     val lapNumber: Int = 999  // 999 = unknown lap
@@ -39,7 +44,7 @@ data class GpsData(
 
 data class GpsDelta(
     val timeDelta: Int,
-    val speedDelta: Int,
+    val speedDelta: Int,    // In 1/SPEED_SCALE mph units (0.1 mph)
     val headingDelta: Int,  // In 0.1 degree units
     val latDelta: Int,      // In 1/COORD_SCALE degree units (~0.36 ft / 4.4" precision)
     val lonDelta: Int       // In 1/COORD_SCALE degree units (~0.36 ft / 4.4" precision)
@@ -83,7 +88,7 @@ data class LapChunk(
         buffer.addAll(lapNumber.toBinaryBytes())
         buffer.addAll(startPoint.latitude.toBinaryBytes())
         buffer.addAll(startPoint.longitude.toBinaryBytes())
-        buffer.addAll(startPoint.speedMph.toBinaryBytes())
+        buffer.addAll(startPoint.speedUnits().toBinaryBytes())
         buffer.addAll(startPoint.heading.toBinaryBytes())
         buffer.addAll(startPoint.timestamp.toBinaryBytes())
         
@@ -247,7 +252,8 @@ class GpsCompressedStream {
 
                 // Store deltas for all fields
                 val timeDelta = (point.timestamp - lastPoint.timestamp).toInt()
-                val speedDelta = point.speedMph - lastPoint.speedMph
+                // quantized from absolute speeds, so rounding never accumulates
+                val speedDelta = point.speedUnits() - lastPoint.speedUnits()
                 val headingDelta = ((point.heading - lastPoint.heading) * 10).toInt()
                 val latDelta = roundHalfUp((point.latitude - reconLat) * GpsConstants.COORD_SCALE).toInt()
                 val lonDelta = roundHalfUp((point.longitude - reconLon) * GpsConstants.COORD_SCALE).toInt()
@@ -271,7 +277,7 @@ class GpsCompressedStream {
         
         // Simplified header: magic number + version + number of chunks
         buffer.addAll("GPSC".encodeToByteArray().toList()) // Magic number (4 bytes)
-        buffer.addAll(1.toBinaryBytes()) // Version (4 bytes) 
+        buffer.addAll(GpsConstants.FORMAT_VERSION.toBinaryBytes()) // Version (4 bytes)
         buffer.addAll(chunks.size.toBinaryBytes()) // Number of chunks (4 bytes)
         
         // Write chunks sequentially
@@ -328,7 +334,7 @@ class GpsCompressedStream {
             }
             
             val version = buffer.getInt()
-            if (version != 1) {
+            if (version != 1 && version != GpsConstants.FORMAT_VERSION) {
                 throw IllegalArgumentException("Unsupported version: $version")
             }
             
@@ -345,7 +351,7 @@ class GpsCompressedStream {
                     buffer.get(chunkBytes)
                     
                     // Parse chunk
-                    val chunkPoints = parseChunk(chunkBytes)
+                    val chunkPoints = parseChunk(chunkBytes, version)
                     allPoints.addAll(chunkPoints)
                     
                 } catch (e: Exception) {
@@ -357,22 +363,24 @@ class GpsCompressedStream {
             return allPoints.sortedBy { it.timestamp }
         }
         
-        private fun parseChunk(chunkData: ByteArray): List<GpsData> {
+        private fun parseChunk(chunkData: ByteArray, version: Int): List<GpsData> {
             val buffer = ByteReader(chunkData)
+            // format 1 stored whole mph
+            val speedScale = if (version == 1) 1f else GpsConstants.SPEED_SCALE.toFloat()
             val points = mutableListOf<GpsData>()
             
             // Read chunk header
             val lapNumber = buffer.getInt()
             val startLat = buffer.getDouble()
             val startLon = buffer.getDouble()
-            val startSpeed = buffer.getInt()
+            var speedUnits = buffer.getInt()
             val startHeading = buffer.getFloat()
             val startTimestamp = buffer.getLong()
             
             val deltaCount = buffer.getInt()
             
             // Add start point
-            var currentPoint = GpsData(startLat, startLon, startSpeed, startHeading, startTimestamp, lapNumber)
+            var currentPoint = GpsData(startLat, startLon, speedUnits / speedScale, startHeading, startTimestamp, lapNumber)
             points.add(currentPoint)
             
             // Read deltas and reconstruct points
@@ -385,7 +393,8 @@ class GpsCompressedStream {
 
                 val lat = currentPoint.latitude + latDelta / GpsConstants.COORD_SCALE
                 val lon = currentPoint.longitude + lonDelta / GpsConstants.COORD_SCALE
-                val speed = currentPoint.speedMph + speedDelta
+                speedUnits += speedDelta
+                val speed = speedUnits / speedScale
                 val heading = currentPoint.heading + headingDelta / 10.0f
                 val timestamp = currentPoint.timestamp + timeDelta
 
@@ -398,6 +407,9 @@ class GpsCompressedStream {
     }
     
 }
+
+// Speed in 0.1 mph units, as stored
+internal fun GpsData.speedUnits(): Int = roundHalfUp(speedMph.toDouble() * GpsConstants.SPEED_SCALE).toInt()
 
 // Same rounding as java.lang.Math.round: ties go towards positive infinity and
 // NaN becomes 0. kotlin.math.round would round ties to even, changing the encoding.

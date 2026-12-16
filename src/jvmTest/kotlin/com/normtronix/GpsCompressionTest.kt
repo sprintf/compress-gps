@@ -13,7 +13,7 @@ GpsCompressionTest {
         println("=== GPS Distance Threshold Analysis ===")
         
         // Test different coordinate differences and their real-world distances
-        val basePoint = GpsData(40.0, -74.0, 100, 0.0f, 1647184769000L)
+        val basePoint = GpsData(40.0, -74.0, 100f, 0.0f, 1647184769000L)
         
         val testDifferences = listOf(
             0.001,      // Old threshold (too large)
@@ -31,9 +31,9 @@ GpsCompressionTest {
         }
         
         // Test with actual GPS points 6 feet apart
-        val point1 = GpsData(40.0, -74.0, 100, 0.0f, 1647184769000L, 1)
-        val point2 = GpsData(40.0 + GpsConstants.DISTANCE_THRESHOLD_DEGREES, -74.0, 100, 0.0f, 1647184770000L, 1) // ~6 feet north
-        val point3 = GpsData(40.000001, -74.0, 100, 0.0f, 1647184771000L, 1) // ~0.4 feet north
+        val point1 = GpsData(40.0, -74.0, 100f, 0.0f, 1647184769000L, 1)
+        val point2 = GpsData(40.0 + GpsConstants.DISTANCE_THRESHOLD_DEGREES, -74.0, 100f, 0.0f, 1647184770000L, 1) // ~6 feet north
+        val point3 = GpsData(40.000001, -74.0, 100f, 0.0f, 1647184771000L, 1) // ~0.4 feet north
         
         println("\nTesting with old 0.001 threshold:")
         // This would use the old threshold value for comparison
@@ -55,13 +55,13 @@ GpsCompressionTest {
         
         // Create cleanroom test data with known values
         val testData = listOf(
-            GpsData(40.23400, -74.54321, 120, 45.0f, 1647184769000L, 1),
-            GpsData(40.23500, -74.54300, 135, 50.0f, 1647184770000L, 1),
-            GpsData(40.23600, -74.54250, 150, 55.0f, 1647184771000L, 1),
-            GpsData(40.23700, -74.54200, 165, 60.0f, 1647184772000L, 1),
-            GpsData(40.23800, -74.54150, 180, 65.0f, 1647184773000L, 1),
-            GpsData(40.23900, -74.54100, 160, 70.0f, 1647184774000L, 1),
-            GpsData(40.24000, -74.54050, 140, 75.0f, 1647184775000L, 1)
+            GpsData(40.23400, -74.54321, 120f, 45.0f, 1647184769000L, 1),
+            GpsData(40.23500, -74.54300, 135f, 50.0f, 1647184770000L, 1),
+            GpsData(40.23600, -74.54250, 150f, 55.0f, 1647184771000L, 1),
+            GpsData(40.23700, -74.54200, 165f, 60.0f, 1647184772000L, 1),
+            GpsData(40.23800, -74.54150, 180f, 65.0f, 1647184773000L, 1),
+            GpsData(40.23900, -74.54100, 160f, 70.0f, 1647184774000L, 1),
+            GpsData(40.24000, -74.54050, 140f, 75.0f, 1647184775000L, 1)
         )
         
         println("Original data: ${testData.size} points")
@@ -114,7 +114,7 @@ GpsCompressionTest {
 
             assertEquals(expected.latitude, actual.latitude, coordTolerance, "Point $i latitude should match within ~1 quantization step")
             assertEquals(expected.longitude, actual.longitude, coordTolerance, "Point $i longitude should match within ~1 quantization step")
-            assertEquals(expected.speedMph, actual.speedMph, "Point $i speed should match exactly")
+            assertEquals(expected.speedMph, actual.speedMph, 0.001f, "Point $i speed should match exactly")
             assertEquals(expected.heading, actual.heading, 0.001f, "Point $i heading should match exactly")
             assertEquals(expected.timestamp, actual.timestamp, "Point $i timestamp should match exactly")
         }
@@ -130,24 +130,24 @@ GpsCompressionTest {
         val baseTime = 1647184769000L
         val testData = listOf(
             // Straight section (low dynamics)
-            GpsData(40.23000, -74.54000, 80, 0.0f, baseTime, 1),
-            GpsData(40.23100, -74.54000, 82, 0.0f, baseTime + 1000, 1),
-            GpsData(40.23200, -74.54000, 84, 0.0f, baseTime + 2000, 1),
+            GpsData(40.23000, -74.54000, 80f, 0.0f, baseTime, 1),
+            GpsData(40.23100, -74.54000, 82f, 0.0f, baseTime + 1000, 1),
+            GpsData(40.23200, -74.54000, 84f, 0.0f, baseTime + 2000, 1),
             
             // Braking zone (high deceleration)
-            GpsData(40.23300, -74.54000, 70, 0.0f, baseTime + 3000, 1),
-            GpsData(40.23400, -74.54000, 50, 5.0f, baseTime + 4000, 1),
-            GpsData(40.23500, -74.54000, 35, 15.0f, baseTime + 5000, 1),
+            GpsData(40.23300, -74.54000, 70f, 0.0f, baseTime + 3000, 1),
+            GpsData(40.23400, -74.54000, 50f, 5.0f, baseTime + 4000, 1),
+            GpsData(40.23500, -74.54000, 35f, 15.0f, baseTime + 5000, 1),
             
             // Corner (turning)
-            GpsData(40.23600, -74.54100, 35, 45.0f, baseTime + 6000, 1),
-            GpsData(40.23700, -74.54200, 35, 90.0f, baseTime + 7000, 1),
-            GpsData(40.23800, -74.54300, 35, 135.0f, baseTime + 8000, 1),
+            GpsData(40.23600, -74.54100, 35f, 45.0f, baseTime + 6000, 1),
+            GpsData(40.23700, -74.54200, 35f, 90.0f, baseTime + 7000, 1),
+            GpsData(40.23800, -74.54300, 35f, 135.0f, baseTime + 8000, 1),
             
             // Acceleration zone
-            GpsData(40.23900, -74.54400, 45, 180.0f, baseTime + 9000, 1),
-            GpsData(40.24000, -74.54400, 60, 180.0f, baseTime + 10000, 1),
-            GpsData(40.24100, -74.54400, 80, 180.0f, baseTime + 11000, 1)
+            GpsData(40.23900, -74.54400, 45f, 180.0f, baseTime + 9000, 1),
+            GpsData(40.24000, -74.54400, 60f, 180.0f, baseTime + 10000, 1),
+            GpsData(40.24100, -74.54400, 80f, 180.0f, baseTime + 11000, 1)
         )
         
         val stream = GpsCompressedStream()
@@ -212,8 +212,8 @@ GpsCompressionTest {
             println("\nLap $lapNumber analysis:")
             
             val speeds = lapPoints.map { it.speedMph }
-            val maxSpeed = speeds.maxOrNull() ?: 0
-            val minSpeed = speeds.minOrNull() ?: 0
+            val maxSpeed = speeds.maxOrNull() ?: 0f
+            val minSpeed = speeds.minOrNull() ?: 0f
             val avgSpeed = speeds.average()
             
             println("Speed range: ${minSpeed}-${maxSpeed} mph (avg: ${String.format("%.1f", avgSpeed)} mph)")
@@ -268,11 +268,11 @@ GpsCompressionTest {
         // Create test data with typical time intervals (1000ms = 1Hz)
         val baseTime = 1647184769000L
         val testData = listOf(
-            GpsData(40.23000, -74.54000, 80, 0.0f, baseTime, 1),
-            GpsData(40.23100, -74.54010, 82, 5.0f, baseTime + 500, 1),      // 500ms interval
-            GpsData(40.23200, -74.54020, 84, 10.0f, baseTime + 1000, 1),    // 500ms interval
-            GpsData(40.23300, -74.54030, 86, 15.0f, baseTime + 2000, 1),    // 1000ms interval
-            GpsData(40.23400, -74.54040, 88, 20.0f, baseTime + 2500, 1)     // 500ms interval
+            GpsData(40.23000, -74.54000, 80f, 0.0f, baseTime, 1),
+            GpsData(40.23100, -74.54010, 82f, 5.0f, baseTime + 500, 1),      // 500ms interval
+            GpsData(40.23200, -74.54020, 84f, 10.0f, baseTime + 1000, 1),    // 500ms interval
+            GpsData(40.23300, -74.54030, 86f, 15.0f, baseTime + 2000, 1),    // 1000ms interval
+            GpsData(40.23400, -74.54040, 88f, 20.0f, baseTime + 2500, 1)     // 500ms interval
         )
         
         val stream = GpsCompressedStream()
@@ -483,7 +483,7 @@ GpsCompressionTest {
                     lapNumber++
                 }
                 
-                val point = GpsData(currentLat, currentLon, currentSpeed, currentHeading, currentTime, lapNumber)
+                val point = GpsData(currentLat, currentLon, currentSpeed.toFloat(), currentHeading, currentTime, lapNumber)
                 stream.addPoint(point)
                 
                 currentTime += intervalMs
@@ -619,13 +619,36 @@ GpsCompressionTest {
         assertTrue(compressedSize < estimatedUncompressedSize, "Compressed size should be smaller than estimated uncompressed size")
     }
     
+    // Format 1 (whole mph) bytes captured from the 1.2.0 encoder: sector files
+    // already stored on the server are in this format and must keep decoding.
+    @Test
+    fun testDecodesFormat1() {
+        val v1 = "475053430000000100000002000000300000000140441df3b645a1cbc052a2c3f3e0370d00000078423400000000017f83dcefe800000001d00fa4031e64e807000000280000000240441e353f7ced91c052a2b851eb851f00000096425c00000000017f83dcf7b800000000"
+        val points = GpsCompressedStream.fromBinary(v1.chunked(2).map { it.toInt(16).toByte() }.toByteArray())
+        assertEquals(listOf(120f, 135f, 150f), points.map { it.speedMph })
+        assertEquals(listOf(1, 1, 2), points.map { it.lapNumber })
+        assertEquals(listOf(45f, 50f, 55f), points.map { it.heading })
+    }
+
+    @Test
+    fun testSpeedTenthsRoundTrip() {
+        val speeds = listOf(85.3f, 85.4f, 0.1f, 99.9f, 72.06f, 64.94f)
+        val stream = GpsCompressedStream()
+        speeds.forEachIndexed { i, sp ->
+            // 2s apart, past the straight-line sampling interval, so every point is kept
+            stream.addPoint(GpsData(40.0 + i * 0.001, -74.0, sp, 0f, 1647184769000L + i * 2000, 1))
+        }
+        val decoded = GpsCompressedStream.fromBinary(stream.toBinary()).map { it.speedMph }
+        assertEquals(listOf(85.3f, 85.4f, 0.1f, 99.9f, 72.1f, 64.9f), decoded)
+    }
+
     // Pins the exact encoded bytes for the real track fixtures, so the binary
     // format can't silently change (e.g. a rounding difference between platforms).
     @Test
     fun testBinaryFormatIsStable() {
         val expected = mapOf(
-            "gps-2022-03-12.csv" to "157fddcee30eb3a6d7c78dc4c8b703316134b397ce39d06b3d5980c2d1de61e1",
-            "gps-2023-05-27.csv" to "d2ab50ba9387ba9b1eccccf0885933cceaf1bbcb777620cce124abc89ddd8838",
+            "gps-2022-03-12.csv" to "ba58515a40f9104b4263ff5309997166ebd4d431d5185beb39326813c2e11e57",
+            "gps-2023-05-27.csv" to "adb3a40de61cd9a791a46d493821c84ca6cf36a7e48d5c5a9e2b9e2f336fbed0",
         )
         for ((filename, expectedHash) in expected) {
             val content = this::class.java.classLoader.getResourceAsStream(filename)!!
@@ -652,7 +675,7 @@ GpsCompressionTest {
                         val lapCount = parts[2].toInt()
                         val latitude = parts[3].toDouble()
                         val longitude = parts[4].toDouble()
-                        val speedMph = parts[5].toDouble().toInt() // Convert to int
+                        val speedMph = parts[5].toFloat()
                         val heading = parts[6].toFloat()
                         
                         gpsData.add(GpsData(latitude, longitude, speedMph, heading, timestamp, lapCount))

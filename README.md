@@ -38,7 +38,7 @@ compress-gps is specifically designed for **endurance racing telemetry** where m
 
 ```kotlin
 dependencies {
-    implementation("com.normtronix:compress-gps:1.1.0")
+    implementation("com.normtronix:compress-gps:2.0.0")
 }
 ```
 
@@ -48,7 +48,7 @@ dependencies {
 import CompressGps
 
 let stream = GpsCompressedStream()
-stream.addPoint(point: GpsData(latitude: 40.23456, longitude: -74.54321, speedMph: 85,
+stream.addPoint(point: GpsData(latitude: 40.23456, longitude: -74.54321, speedMph: 85.3,
                                heading: 45.5, timestamp: 1_700_000_000_000, lapNumber: 3))
 let upload: Data = stream.toData()   // same bytes as toBinary() on Android
 ```
@@ -65,7 +65,7 @@ val stream = GpsCompressedStream()
 stream.addPoint(GpsData(
     latitude = 40.23456,
     longitude = -74.54321,
-    speedMph = 85,
+    speedMph = 85.3f,
     heading = 45.5f,
     timestamp = System.currentTimeMillis(),
     lapNumber = 3
@@ -152,7 +152,7 @@ Based on actual racing telemetry:
 data class GpsData(
     val latitude: Double,      // GPS latitude in degrees
     val longitude: Double,     // GPS longitude in degrees  
-    val speedMph: Int,        // Speed in miles per hour
+    val speedMph: Float,      // Speed in mph, stored to 0.1
     val heading: Float,       // Heading in degrees (0-360)
     val timestamp: Long,      // Unix timestamp in milliseconds
     val lapNumber: Int = 999  // Lap number (999 = unknown)
