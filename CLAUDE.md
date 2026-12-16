@@ -153,13 +153,13 @@ src/
 
 **File Header:**
 - Magic: "GPSC" (4 bytes)
-- Version: 1 (4 bytes)
+- Version: 2 (4 bytes). Version 1 stored whole mph; fromBinary still reads it
 - Chunk count (4 bytes)
 
 **Chunk Format:**
 - Chunk size (4 bytes)
 - Lap number (4 bytes)
-- Start point: lat(8) + lon(8) + speed(4) + heading(4) + timestamp(8)
+- Start point: lat(8) + lon(8) + speed in 0.1 mph units(4) + heading(4) + timestamp(8)
 - Delta count (4 bytes)
 - Variable-length deltas: lat, lon, speed, heading, time
 
@@ -168,6 +168,7 @@ src/
 - Time deltas: Unsigned VarInt (optimization)
 - Coordinates: 1e-5 degree precision (~3.6 feet)
 - Heading: 0.1 degree precision
+- Speed: 0.1 mph precision (version 2); deltas are taken between quantized absolute speeds, so no drift
 
 ## Test Coverage
 
