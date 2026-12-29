@@ -110,7 +110,15 @@ data class LapChunk(
 }
 
 
-class GpsCompressedStream {
+/**
+ * @param keepEveryPoint store every point added, instead of thinning out the straights. For data
+ *   read as one point a second, where a missing point is a missing second.
+ */
+class GpsCompressedStream(private val keepEveryPoint: Boolean) {
+
+    // spelled out, not a default value: Swift only sees constructors that are written down
+    constructor() : this(false)
+
     private val lapChunks = mutableMapOf<Int, MutableList<GpsData>>()
     
     // Analyze GPS data frequency characteristics
@@ -168,7 +176,7 @@ class GpsCompressedStream {
     
     // Apply adaptive sampling within a lap
     private fun applyAdaptiveSampling(lapPoints: List<GpsData>): List<GpsData> {
-        if (lapPoints.size <= 2) return lapPoints
+        if (keepEveryPoint || lapPoints.size <= 2) return lapPoints
         
         val sampledPoints = mutableListOf<GpsData>()
         sampledPoints.add(lapPoints.first()) // Always keep first point

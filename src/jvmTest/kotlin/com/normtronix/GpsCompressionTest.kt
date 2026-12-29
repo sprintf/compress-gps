@@ -645,6 +645,30 @@ GpsCompressionTest {
     // Pins the exact encoded bytes for the real track fixtures, so the binary
     // format can't silently change (e.g. a rounding difference between platforms).
     @Test
+    fun testKeepEveryPoint() {
+        // two 5 minute laps at 1 Hz: straights, bends, and a stop with nothing changing
+        val points = (0 until 600).map { i ->
+            val turning = i % 60 > 40
+            GpsData(40.0 + i * 0.00031, -74.0 - i * 0.00017, if (i in 200..240) 0f else 60f + i % 7 * 0.3f,
+                if (turning) (i % 60 - 40) * 9f else 0f, 1647184769000L + i * 1000L, i / 300 + 1)
+        }
+        fun roundTrip(stream: GpsCompressedStream): List<GpsData> {
+            points.forEach { stream.addPoint(it) }
+            return GpsCompressedStream.fromBinary(stream.toBinary())
+        }
+
+        val kept = roundTrip(GpsCompressedStream(keepEveryPoint = true))
+        assertEquals(points.map { it.timestamp to it.lapNumber }, kept.map { it.timestamp to it.lapNumber })
+        points.zip(kept).forEach { (sent, got) ->
+            assertEquals(sent.latitude, got.latitude, 1e-6)
+            assertEquals(sent.longitude, got.longitude, 1e-6)
+            assertEquals(sent.speedMph, got.speedMph, 0.05f)
+            assertEquals(sent.heading, got.heading, 0.1f)
+        }
+        assertTrue(roundTrip(GpsCompressedStream()).size < points.size, "the default still thins out")
+    }
+
+    @Test
     fun testBinaryFormatIsStable() {
         val expected = mapOf(
             "gps-2022-03-12.csv" to "ba58515a40f9104b4263ff5309997166ebd4d431d5185beb39326813c2e11e57",
