@@ -82,6 +82,9 @@ uploadToCloud(compressedData)
 stream.clearData()
 ```
 
+By default the straights are thinned out: at 1Hz about every other point there is dropped. To store
+every point, in the same format and about 9 bytes each, use `GpsCompressedStream(keepEveryPoint = true)`.
+
 
 
 
